@@ -93,6 +93,7 @@
         ${badge}
         <div class="week-card-num">Week ${w}</div>
         <div class="week-card-meta">${games.length} game${games.length === 1 ? "" : "s"}${starts ? " · starts " + starts : ""}</div>
+        ${status !== "locked" && getWeekLockOverride(w) ? `<div class="week-card-meta" style="color:#b45309;font-weight:700">⚠️ Early deadline: ${escapeHtml(formatDeadline(getWeekLockOverride(w).deadline))}</div>` : ""}
         ${footballRow(games.length)}
         ${cta}
       </a>

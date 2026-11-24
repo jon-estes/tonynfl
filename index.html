@@ -87,6 +87,7 @@
   .mh-chip.mh-notice { background: #fff7d6; color: #8a5a00; font-weight: 600; }
   .mh-card h3 { margin: 0 0 4px; font-family: Oswald, system-ui, sans-serif; font-size: 20px; font-weight: 600; }
   .mh-dim { color: var(--text-dim); font-size: 14px; }
+  .mh-early { background: #fff4ce; border: 1px solid #f0c94a; color: #6b4e00; border-radius: 10px; padding: 10px 12px; margin: 8px 0 10px; font-size: 14.5px; }
   .mh-cta { display: inline-block; margin-top: 12px; background: #2f6fed; color: #fff !important; padding: 9px 16px; border-radius: 9px; font-weight: 600; }
 
   /* ---------- Chase chart ---------- */
@@ -318,7 +319,10 @@ const esc = (s) => String(s == null ? "" : s)
 /* ---------- Press box ---------- */
 function renderTicker(pb) {
   const items = pb.headlines.map(h => `${h.icon} ${h.title}`);
-  if (pb.openWeek && !pb.openWeek.locked) items.unshift(`⏰ Week ${pb.openWeek.week} picks lock ${formatDeadline(pb.openWeek.deadline)}`);
+  if (pb.openWeek && !pb.openWeek.locked) items.unshift(
+    getWeekLockOverride(pb.openWeek.week)
+      ? `⚠️ EARLY DEADLINE: Week ${pb.openWeek.week} picks lock ${formatDeadline(pb.openWeek.deadline)}, not Thursday`
+      : `⏰ Week ${pb.openWeek.week} picks lock ${formatDeadline(pb.openWeek.deadline)}`);
   if (!items.length) return;
   const run = items.map(t => `<span>${esc(t)}</span>`).join("");
   document.getElementById("mh-ticker-run").innerHTML = run + run; // doubled for a seamless loop
@@ -358,25 +362,25 @@ function renderBoard(pb) {
 }
 
 function renderOpenWeek(pb) {
-  const ow = pb.openWeek, el = document.getElementById("mh-open-week");
-  if (!ow) return;
-  const total = ow.submitted.length + ow.waiting.length;
-  if (!ow.locked) {
+  const ow = pb.openWeek, lw = pb.liveWeek, el = document.getElementById("mh-open-week");
+  if (!ow && !lw) return;
+  const live = lw ? `<p class="mh-dim" style="margin:12px 0 0">🏈 <b>Week ${lw.week} live:</b> ${lw.gamesDone} of ${lw.gamesTotal} games final${lw.leaders ? `. ${esc(pbJoin(lw.leaders))} lead${lw.leaders.length === 1 ? "s" : ""} the week with ${lw.top}.` : "."}</p>` : "";
+  if (ow) {
+    const total = ow.submitted.length + ow.waiting.length;
     el.innerHTML = `
       <div class="mh-kicker">Week ${ow.week} · Picks Open</div>
+      ${getWeekLockOverride(ow.week) ? `<div class="mh-early">⚠️ Early deadline this week: <b>${esc(formatDeadline(ow.deadline))}</b>, not Thursday, because of ${esc(getWeekLockOverride(ow.week).reason)}.</div>` : ""}
       <h3>Picks lock in</h3>
       <div class="mh-countdown" id="mh-cd"></div>
       <div class="mh-dim">${esc(formatDeadline(ow.deadline))}</div>
       <div class="mh-meter"><div style="width:${total ? (100 * ow.submitted.length / total) : 0}%"></div></div>
       <div class="mh-dim"><b>${ow.submitted.length} of ${total}</b> in. ${ow.waiting.length ? "Still waiting on:" : "Everybody's in. Wow."}</div>
       <div class="mh-chips">${ow.waiting.map(p => `<span class="mh-chip mh-waiting">${esc(p)}</span>`).join("")}</div>
-      <a class="mh-cta" href="week.html?week=${ow.week}">Make my Week ${ow.week} picks →</a>`;
+      <a class="mh-cta" href="week.html?week=${ow.week}">Make my Week ${ow.week} picks →</a>
+      ${live}`;
     startCountdown(ow.deadline);
   } else {
-    el.innerHTML = `
-      <div class="mh-kicker">Week ${ow.week} · Live</div>
-      <h3>${ow.gamesDone} of ${ow.gamesTotal} games final</h3>
-      ${ow.liveLeaders ? `<p class="mh-dim">Leading the week so far: <b>${esc(pbJoin(ow.liveLeaders))}</b> with ${ow.liveTop} pts.</p>` : `<p class="mh-dim">Picks are locked. Grab a snack.</p>`}
+    el.innerHTML = `<div class="mh-kicker">Week ${lw.week} · Live</div><h3>Picks are locked</h3>${live}
       <a class="mh-cta" href="/pickem#everyone-picks">See everyone's picks →</a>`;
   }
   el.hidden = false;

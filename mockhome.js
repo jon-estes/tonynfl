@@ -442,32 +442,37 @@ function buildSuperlatives(schedule, picks, players, doneWeeks, scores, made, ga
   ];
 }
 
-/* The week that's open for picks right now (or being played). */
+/* The week that's open for picks right now (the first week whose deadline
+   hasn't passed), plus the week being played if it's locked but not final. */
 function withOpenWeek(out, state) {
   const { schedule, pickemPicks, eliminatorPicks } = state;
-  const w = computeCurrentWeek(schedule);
-  if (w == null || pbIsDone(schedule, w)) return out;
-  const locked = isWeekLocked(schedule, w);
-  const deadline = getWeekDeadline(schedule, w);
-  const submittedSet = new Set([
-    ...pickemPicks.filter(p => p.week === w).map(p => p.player),
-    ...eliminatorPicks.filter(p => p.week === w).map(p => p.player.replace(/ \(Entry 2\)$/, ""))
-  ]);
-  const roster = (POOL_CONFIG.players || []);
-  out.openWeek = {
-    week: w, locked, deadline,
-    submitted: roster.filter(p => submittedSet.has(p)),
-    waiting: roster.filter(p => !submittedSet.has(p)),
-    gamesDone: schedule.filter(g => g.week === w && g.winner).length,
-    gamesTotal: schedule.filter(g => g.week === w).length
-  };
-  // Live leader of the in-progress week (only once picks are locked).
-  if (locked && out.openWeek.gamesDone > 0) {
-    const players = getPlayers(pickemPicks).filter(p => !isEliminatorOnlyPlayer(p));
-    const { scores } = pbWeekScores(schedule, pickemPicks, players, [w]);
-    const top = Math.max(...players.map(p => scores[w][p]));
-    out.openWeek.liveLeaders = players.filter(p => scores[w][p] === top);
-    out.openWeek.liveTop = top;
+  const now = new Date();
+  const weeks = getWeeks(schedule);
+  const open = weeks.find(w => { const d = getWeekDeadline(schedule, w); return d && d > now; });
+  const playing = weeks.find(w => { const d = getWeekDeadline(schedule, w); return d && d <= now && !pbIsDone(schedule, w); });
+  const players = getPlayers(pickemPicks).filter(p => !isEliminatorOnlyPlayer(p));
+
+  if (playing != null) {
+    const done = schedule.filter(g => g.week === playing && g.winner).length;
+    out.liveWeek = { week: playing, gamesDone: done, gamesTotal: schedule.filter(g => g.week === playing).length };
+    if (done > 0) {
+      const { scores } = pbWeekScores(schedule, pickemPicks, players, [playing]);
+      const top = Math.max(...players.map(p => scores[playing][p]));
+      out.liveWeek.leaders = players.filter(p => scores[playing][p] === top);
+      out.liveWeek.top = top;
+    }
+  }
+  if (open != null) {
+    const submittedSet = new Set([
+      ...pickemPicks.filter(p => p.week === open).map(p => p.player),
+      ...eliminatorPicks.filter(p => p.week === open).map(p => p.player.replace(/ \(Entry 2\)$/, ""))
+    ]);
+    const roster = (POOL_CONFIG.players || []);
+    out.openWeek = {
+      week: open, locked: false, deadline: getWeekDeadline(schedule, open),
+      submitted: roster.filter(p => submittedSet.has(p)),
+      waiting: roster.filter(p => !submittedSet.has(p))
+    };
   }
   return out;
 }

@@ -706,7 +706,23 @@ function pacificMidnight(year, monthIndex, day) {
    fragile — see the postmortem in README.md — so this went back to the
    simple, predictable fixed-Thursday rule.)
    Returns null if the week's games can't be found/parsed at all. */
+/* One-off early cutoffs that replace the usual Thursday lock for a single
+   week (for example, a Wednesday game). Times are Pacific. The website uses
+   these for its countdowns, banners, and Submit buttons. NOTE: the Apps
+   Script's own late-submission check still uses the normal Thursday rule,
+   so this is enforced by the website only. */
+const WEEK_LOCK_OVERRIDES = {
+  12: { year: 2026, monthIndex: 10, day: 25, hour: 16, minute: 0, reason: "the Wednesday game (Green Bay at LA Rams, 5:00 PM PT)" }
+};
+function getWeekLockOverride(week) {
+  const o = WEEK_LOCK_OVERRIDES[week];
+  if (!o) return null;
+  return { deadline: pacificDateTime(o.year, o.monthIndex, o.day, o.hour, o.minute), reason: o.reason };
+}
+
 function getWeekDeadline(schedule, week) {
+  const override = getWeekLockOverride(week);
+  if (override) return override.deadline;
   const games = schedule.filter(g => g.week === week && g.date);
   if (!games.length) return null;
 

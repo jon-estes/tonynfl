@@ -174,6 +174,11 @@
     lockBanner.hidden = false;
     const deadlineText = formatDeadline(deadline) || "the deadline";
     lockBanner.textContent = `🔒 Picks for Week ${week} are locked — the deadline (${deadlineText}) has passed. You can still print this sheet, but new submissions for this week won't be accepted.`;
+  } else if (getWeekLockOverride(week)) {
+    const early = getWeekLockOverride(week);
+    lockBanner.hidden = false;
+    lockBanner.classList.add("ps-early-banner");
+    lockBanner.innerHTML = `⚠️ <strong>EARLY DEADLINE THIS WEEK:</strong> Week ${week} picks lock <strong>${escapeHtml(formatDeadline(early.deadline))}</strong>, not Thursday, because of ${escapeHtml(early.reason)}.`;
   }
 
   /* Group games by day, in original schedule order */
@@ -562,7 +567,9 @@
 
   sheetForm.addEventListener("submit", async function (e) {
     e.preventDefault();
-    if (isLocked) {
+    // Re-check the clock at click time, so a tab left open from before the
+    // deadline can't submit after it.
+    if (isLocked || (deadline && new Date() >= deadline)) {
       statusEl.textContent = "🔒 Picks for this week are locked — the deadline has passed.";
       statusEl.className = "ps-submit-status ps-submit-error";
       return;

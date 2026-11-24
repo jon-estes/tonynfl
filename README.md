@@ -305,6 +305,15 @@ already locked under the old rule before the change was made; if the
 cutoff time ever changes again, bump the week number and hour in both
 of those functions (keep them in sync with each other).
 
+**One-off early cutoffs:** `WEEK_LOCK_OVERRIDES` in `shared.js` replaces
+the Thursday lock for a single week (Week 12, 2026: Wednesday Nov 25 at
+4:00 PM PT because of the Wednesday game). The site shows a yellow "Early
+deadline" notice on the home page, the ticker, Weekly Submissions, and the
+pick sheet, and it re-checks the clock when Submit / Finalize is clicked.
+This override is website-only: the Apps Script still uses its normal
+Thursday rule, so it would only catch a submission sent straight to the
+script, bypassing the site.
+
 (An earlier version tried locking 1 hour before each week's first
 kickoff instead; that depended on correctly parsing the Schedule tab's
 "kickoff" column, which turned out to be fragile — Google Sheets

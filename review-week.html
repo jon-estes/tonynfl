@@ -184,8 +184,18 @@
     </table>`;
   actionsEl.hidden = false;
 
-  finalizeBtn.addEventListener("click", function () {
+  finalizeBtn.addEventListener("click", async function () {
     finalizeBtn.disabled = true;
+    // Don't let a review page left open past the deadline submit late.
+    let lockAt = getWeekLockOverride(week) ? getWeekLockOverride(week).deadline : null;
+    if (!lockAt) {
+      try { const st = await loadPoolData(); if (!st.sample) lockAt = getWeekDeadline(st.schedule, week); } catch (err) {}
+    }
+    if (lockAt && new Date() >= lockAt) {
+      statusEl.textContent = `🔒 Picks for Week ${week} locked ${formatDeadline(lockAt)}. This submission wasn't sent.`;
+      statusEl.className = "rv-status rv-status-error";
+      return;
+    }
     editLink.classList.add("rv-disabled");
     statusEl.textContent = "Submitting…";
     statusEl.className = "rv-status";

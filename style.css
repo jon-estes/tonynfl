@@ -2419,6 +2419,12 @@ select.ps-pts-select option:disabled { color: #b9b9b9; }
   font-weight: 600;
   margin: 14px 0 6px;
 }
+.ps-lock-banner.ps-early-banner {
+  background: #fff4ce;
+  border-color: #f0c94a;
+  color: #6b4e00;
+  font-size: 15px;
+}
 
 .ps-submitted-hint {
   font-size: 11px;
