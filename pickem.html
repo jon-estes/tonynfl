@@ -375,6 +375,9 @@
   const gridExcelBtn = document.getElementById("pk-grid-excel-btn");
   const gridActionsHint = document.getElementById("pk-grid-actions-hint");
   let currentGridWeek = null;
+  // Click-to-sort on the Week Total / Points Lost headers. null = the
+  // default (season standings order). Resets when the week changes.
+  let gridSort = null; // { key: "total" | "lost", dir: "desc" | "asc" }
   function setGridActionsEnabled(enabled, hint) {
     gridPrintBtn.disabled = !enabled;
     gridExcelBtn.disabled = !enabled;
@@ -453,22 +456,30 @@
       const majorityTag = m ? `<span class="pgt-majority">${m.team} ${m.pct}%</span>` : "";
       html += `<th>${g.away}<span class="pgt-at">@</span>${g.home}${majorityTag}</th>`;
     });
-    html += `<th class="pgt-total-col">Week Total</th>`;
+    const arrow = key => gridSort && gridSort.key === key ? (gridSort.dir === "desc" ? " ▼" : " ▲") : "";
+    const sortTitle = "Click to sort. Click again to flip. A third click goes back to standings order.";
+    html += `<th class="pgt-total-col pgt-sortable${gridSort && gridSort.key === "total" ? " pgt-sorted" : ""}" data-sort="total" title="${sortTitle}">Week Total${arrow("total")}</th>`;
+    html += `<th class="pgt-total-col pgt-lost-col pgt-sortable${gridSort && gridSort.key === "lost" ? " pgt-sorted" : ""}" data-sort="lost" title="${sortTitle}">Points Lost${arrow("lost")}</th>`;
     html += "</tr></thead><tbody>";
 
-    gridPlayers.forEach(player => {
-      html += `<tr><td class="pgt-player-col">${player}</td>`;
+    const rows = [];
+    gridPlayers.forEach((player, standingIdx) => {
+      let rowHtml = `<tr><td class="pgt-player-col">${player}</td>`;
       let weekTotal = 0;
+      let pointsLost = 0;
+      let pickCount = 0;
       games.forEach(g => {
         const p = picksByPlayerGame[player + "|" + g.gameId];
         if (!p || !p.pick) {
-          html += `<td class="pick-cell pending">—</td>`;
+          rowHtml += `<td class="pick-cell pending">—</td>`;
           return;
         }
         const { result, earned } = pointsEarnedForPick(g, p);
         const isTieGame = g.winner === "TIE";
         const ptsText = result === "correct" ? `+${earned}` : p.points;
         if (result === "correct") weekTotal += earned;
+        if (result === "wrong") pointsLost += Number(p.points) || 0;
+        pickCount++;
         // Lone-wolf highlight: this player was the ONLY one in the whole
         // pool to get this specific game right. (Never fires on a tied
         // game — a TIE pays out both sides, so there's no "lone" winner.)
@@ -476,16 +487,33 @@
         const loneClass = isLoneWolf ? " pgt-lone-wolf" : "";
         const loneStar = isLoneWolf ? `<span class="pgt-lone-star" title="Only one in the pool to get this right">⭐</span>` : "";
         const tieTag = isTieGame ? `<span class="pgt-tie-tag" title="Game ended in a tie — both sides scored">TIE</span>` : "";
-        html += `<td class="pick-cell ${result}${loneClass}">${loneStar}${p.pick}<span class="pgt-pts">${ptsText}</span>${tieTag}</td>`;
+        rowHtml += `<td class="pick-cell ${result}${loneClass}">${loneStar}${p.pick}<span class="pgt-pts">${ptsText}</span>${tieTag}</td>`;
       });
-      html += `<td class="pgt-total-cell">${weekTotal}</td>`;
-      html += "</tr>";
+      rowHtml += `<td class="pgt-total-cell">${pickCount ? weekTotal : "—"}</td>`;
+      rowHtml += `<td class="pgt-total-cell pgt-lost-cell">${!pickCount ? "—" : pointsLost ? "−" + pointsLost : "0"}</td>`;
+      rowHtml += "</tr>";
+      rows.push({ html: rowHtml, total: weekTotal, lost: pointsLost, standingIdx, none: pickCount === 0 });
     });
-    html += "</tbody>";
+    if (gridSort) {
+      const sign = gridSort.dir === "desc" ? -1 : 1;
+      // Players with no picks this week always sink to the bottom.
+      rows.sort((a, b) => (a.none - b.none) || sign * (a[gridSort.key] - b[gridSort.key]) || a.standingIdx - b.standingIdx);
+    }
+    html += rows.map(r => r.html).join("") + "</tbody>";
     mount.innerHTML = html;
+
+    mount.querySelectorAll("th.pgt-sortable").forEach(th => th.addEventListener("click", () => {
+      const key = th.dataset.sort;
+      // Week Total: most points first. Points Lost: fewest lost first.
+      const first = key === "total" ? "desc" : "asc";
+      if (!gridSort || gridSort.key !== key) gridSort = { key, dir: first };
+      else if (gridSort.dir === first) gridSort = { key, dir: first === "desc" ? "asc" : "desc" };
+      else gridSort = null;
+      renderPickGrid(currentGridWeek);
+    }));
   }
 
-  gridWeekSelect.addEventListener("change", () => renderPickGrid(parseInt(gridWeekSelect.value, 10)));
+  gridWeekSelect.addEventListener("change", () => { gridSort = null; renderPickGrid(parseInt(gridWeekSelect.value, 10)); });
   if (weeks.length) {
     gridWeekSelect.value = defaultWeek;
     renderPickGrid(defaultWeek);

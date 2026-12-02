@@ -2594,6 +2594,10 @@ select.ps-pts-select option:disabled { color: #b9b9b9; }
   text-align: center;
   background: var(--pk-panel-2);
 }
+.pgt-lost-cell { color: #b42318; }
+.pgt-sortable { cursor: pointer; user-select: none; white-space: nowrap; }
+.pgt-sortable:hover { color: var(--pk-text, #111); text-decoration: underline; }
+.pgt-sorted { color: #1d4ed8; }
 
 /* Lone-wolf highlight: the one player in the whole pool who got a
    specific game right while everyone else who picked got it wrong. */
