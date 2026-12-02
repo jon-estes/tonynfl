@@ -25,6 +25,8 @@
   </div>
 </section>
 
+<div id="ec-mount" hidden></div>
+
 <div class="el-body">
   <div id="sample-banner"></div>
 
@@ -118,6 +120,12 @@
   const alivePlayers = board.filter(p => p.status === "alive");
   const onNoticePlayers = board.filter(p => p.status === "onNotice");
   const eliminatedPlayers = board.filter(p => p.status === "eliminated");
+  const champ = getEliminatorChampion(board);
+  if (champ) {
+    showEliminatorChampion(document.getElementById("ec-mount"), champ);
+    document.querySelector(".el-tagline").textContent = `${champ.player} Is the Last One Standing`;
+    document.title = `🏆 ${champ.player} Wins Eliminator — Vince and Dave's Pool`;
+  }
 
   if (!board.length) {
     aliveGrid.innerHTML = `<div class="empty-state">No eliminator picks submitted yet.</div>`;
@@ -136,7 +144,12 @@
   }
 
   if (onNoticePlayers.length) {
-    noticeList.innerHTML = onNoticePlayers.map(p => `
+    noticeList.innerHTML = onNoticePlayers.map(p => champ && p.player === champ.player ? `
+      <div class="el-notice-chip el-champ-chip">
+        <span class="el-warn">🏆</span>
+        <span class="el-notice-name">${p.player}</span>
+        <span class="el-notice-tag">Champion — 1 loss (Week ${p.firstLossWeek})</span>
+      </div>` : `
       <div class="el-notice-chip">
         <span class="el-warn">⚠️</span>
         <span class="el-notice-name">${p.player}</span>
@@ -166,8 +179,8 @@
   const elimPayouts = POOL_CONFIG.payouts && POOL_CONFIG.payouts.eliminator;
   if (elimPayouts && elimPayouts.winner) {
     const amount = formatUSD(elimPayouts.winner);
-    if (board.length && alivePlayers.length === 1) {
-      payoutNote.innerHTML = `🏆 <strong>Winner (${amount})</strong> — ${alivePlayers[0].player} is the last one standing!`;
+    if (champ) {
+      payoutNote.innerHTML = `🏆 <strong>Winner (${amount})</strong> — ${champ.player} is the last one standing!`;
     } else if (board.length && alivePlayers.length === 0) {
       payoutNote.innerHTML = `🏆 <strong>Prize: ${amount}</strong> — split among whoever's left once someone's still alive when the others go out.`;
     } else {

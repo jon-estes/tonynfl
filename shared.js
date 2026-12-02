@@ -774,3 +774,109 @@ function formatDeadline(deadline) {
 function fmtRecord(s) {
   return `${s.correct}-${s.wrong}${s.pending ? ` (${s.pending} pending)` : ""}`;
 }
+
+/* ============================================================
+   ELIMINATOR CHAMPION: banner + confetti
+   ============================================================
+   The pool has a winner once exactly ONE entry is not eliminated
+   (zero or one loss) and everyone else is out. Used by the home page
+   and /eliminator. Nothing to configure: it turns itself on from the
+   sheet data. */
+function getEliminatorChampion(board) {
+  if (!board || board.length < 2) return null;
+  const standing = board.filter(b => b.status !== "eliminated");
+  if (standing.length !== 1) return null;
+  const champ = standing[0];
+  const lastOut = board.filter(b => b.status === "eliminated")
+    .reduce((w, b) => Math.max(w, b.eliminatedWeek || 0), 0);
+  const runnersUp = board.filter(b => b.eliminatedWeek === lastOut).map(b => b.player);
+  const prize = POOL_CONFIG.payouts && POOL_CONFIG.payouts.eliminator && POOL_CONFIG.payouts.eliminator.winner;
+  return {
+    player: champ.player,
+    clinchedWeek: lastOut,
+    weeksSurvived: champ.weeksSurvived,
+    losses: champ.losses,
+    entries: board.length,
+    runnersUp,
+    picks: champ.detail.filter(d => d.team && d.team !== "MISS").map(d => d.team),
+    prize: prize ? formatUSD(prize) : null
+  };
+}
+
+function renderEliminatorChampionBanner(champ, opts) {
+  opts = opts || {};
+  const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  const logos = champ.picks.map(t =>
+    `<span class="ec-pick" title="${esc(teamName(t))}">${esc(t)}</span>`).join("");
+  const ru = champ.runnersUp.length
+    ? `${champ.runnersUp.map(esc).join(" and ")} went down in Week ${champ.clinchedWeek}.`
+    : "";
+  return `
+  <section class="ec-banner" id="ec-banner" role="status" aria-live="polite">
+    <div class="ec-rays" aria-hidden="true"></div>
+    <div class="ec-inner">
+      <div class="ec-kicker">🏆 Eliminator Pool · ${esc(POOL_CONFIG.season)} Champion 🏆</div>
+      <div class="ec-trophy" aria-hidden="true">🏆</div>
+      <h2 class="ec-name">${esc(champ.player)}</h2>
+      <div class="ec-sub">LAST ONE STANDING</div>
+      <p class="ec-line">Out of ${champ.entries} entries, ${esc(champ.player)} is the only one left. ${ru}
+        ${champ.losses === 1 ? `Made it through all ${champ.clinchedWeek} weeks with just one loss.` : `Made it through all ${champ.clinchedWeek} weeks without a single loss.`}</p>
+      ${champ.prize ? `<div class="ec-prize">💰 ${esc(champ.prize)} 💰</div>` : ""}
+      ${logos ? `<div class="ec-picks-label">The winning path</div><div class="ec-picks">${logos}</div>` : ""}
+      <div class="ec-actions">
+        <button type="button" class="ec-btn" id="ec-again">🎉 More confetti</button>
+        ${opts.link ? `<a class="ec-btn ec-btn-ghost" href="${esc(opts.link)}">See the Eliminator board →</a>` : ""}
+      </div>
+    </div>
+  </section>`;
+}
+
+function launchConfetti(durationMs) {
+  if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  durationMs = durationMs || 4500;
+  const canvas = document.createElement("canvas");
+  canvas.className = "ec-confetti";
+  canvas.setAttribute("aria-hidden", "true");
+  document.body.appendChild(canvas);
+  const ctx = canvas.getContext("2d");
+  const dpr = window.devicePixelRatio || 1;
+  const size = () => { canvas.width = innerWidth * dpr; canvas.height = innerHeight * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); };
+  size(); addEventListener("resize", size);
+  const colors = ["#f3c64a", "#c8102e", "#ffffff", "#2a78d6", "#1baf7a", "#ff8a3d"];
+  const parts = [];
+  const burst = (x, n) => {
+    for (let i = 0; i < n; i++) {
+      const a = (-Math.PI / 2) + (Math.random() - 0.5) * 1.4;
+      const v = 9 + Math.random() * 9;
+      parts.push({ x, y: innerHeight + 10, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 1.6,
+        w: 6 + Math.random() * 6, h: 8 + Math.random() * 8, r: Math.random() * 6, vr: (Math.random() - 0.5) * 0.3,
+        c: colors[(Math.random() * colors.length) | 0], shape: Math.random() < 0.25 ? "o" : "r" });
+    }
+  };
+  burst(innerWidth * 0.15, 110); burst(innerWidth * 0.85, 110);
+  const start = performance.now();
+  let lastBurst = start;
+  (function frame(t) {
+    if (t - lastBurst > 700 && t - start < durationMs - 1500) { burst(innerWidth * (0.1 + Math.random() * 0.8), 60); lastBurst = t; }
+    ctx.clearRect(0, 0, innerWidth, innerHeight);
+    for (const p of parts) {
+      p.vy += 0.32; p.vx *= 0.99; p.vy *= 0.99; p.x += p.vx; p.y += p.vy; p.r += p.vr;
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.r); ctx.fillStyle = p.c;
+      if (p.shape === "o") { ctx.beginPath(); ctx.arc(0, 0, p.w / 2, 0, Math.PI * 2); ctx.fill(); }
+      else ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h * Math.abs(Math.cos(p.r * 2)) + 2);
+      ctx.restore();
+    }
+    if (t - start < durationMs + 2500) requestAnimationFrame(frame);
+    else { removeEventListener("resize", size); canvas.remove(); }
+  })(start);
+}
+
+/* Drop the banner into `mount`, fire confetti, and wire the button. */
+function showEliminatorChampion(mount, champ, opts) {
+  if (!mount || !champ) return;
+  mount.innerHTML = renderEliminatorChampionBanner(champ, opts);
+  mount.hidden = false;
+  launchConfetti(5000);
+  const again = document.getElementById("ec-again");
+  if (again) again.addEventListener("click", () => launchConfetti(4000));
+}

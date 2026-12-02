@@ -369,6 +369,15 @@ function buildEliminatorPress(schedule, picks, week, seed, add) {
   });
 
   const standing = alive.concat(notice);
+  const champ = getEliminatorChampion(board);
+  if (champ) {
+    add({
+      icon: "🏆", tag: "Eliminator Champion", title: `${champ.player} wins Eliminator!`,
+      line: `Last one standing out of ${champ.entries} entries. ${champ.runnersUp.length ? pbJoin(champ.runnersUp) + " went down in Week " + champ.clinchedWeek + ". " : ""}${champ.prize ? "That's " + champ.prize + ". Drinks are on " + champ.player + "." : ""}`,
+      weight: 200
+    });
+    return { alive: alive.map(b => b.player), notice: notice.map(b => b.player), out: out.length, total: board.length, champion: champ };
+  }
   if (alive.length === 1) add({
     icon: "🛡️", tag: "Unbeaten", title: `${alive[0].player} has zero Eliminator losses`,
     line: pbFill(pbPick(PB_LINES.soleSurvivor, seed + alive[0].player), { p: alive[0].player }), weight: 75

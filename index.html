@@ -186,6 +186,8 @@
   <div class="mh-ticker-track"><div class="mh-ticker-run" id="mh-ticker-run"></div></div>
 </div>
 
+<div id="ec-mount" hidden></div>
+
 <!-- ===== POOL PICS: the photo wall, front and center ===== -->
 <section class="mh-gallery" id="mh-gallery">
   <div class="mh-wrap">
@@ -307,6 +309,9 @@ const esc = (s) => String(s == null ? "" : s)
 
   const state = await loadPoolData();
   const pb = buildPressBox(state);
+  if (pb.eliminator && pb.eliminator.champion) {
+    showEliminatorChampion(document.getElementById("ec-mount"), pb.eliminator.champion, { link: "/eliminator" });
+  }
   renderTicker(pb);
   renderPress(pb);
   renderBoard(pb);
@@ -323,6 +328,11 @@ function renderTicker(pb) {
     getWeekLockOverride(pb.openWeek.week)
       ? `⚠️ EARLY DEADLINE: Week ${pb.openWeek.week} picks lock ${formatDeadline(pb.openWeek.deadline)}, not Thursday`
       : `⏰ Week ${pb.openWeek.week} picks lock ${formatDeadline(pb.openWeek.deadline)}`);
+  if (pb.eliminator && pb.eliminator.champion) {
+    const c = pb.eliminator.champion.player;
+    items.splice(items.indexOf(`🏆 ${c} wins Eliminator!`), 1);
+    items.unshift(`🏆 ${c} WINS ELIMINATOR! Last one standing`);
+  }
   if (!items.length) return;
   const run = items.map(t => `<span>${esc(t)}</span>`).join("");
   document.getElementById("mh-ticker-run").innerHTML = run + run; // doubled for a seamless loop
@@ -403,6 +413,15 @@ function startCountdown(deadline) {
 function renderElim(pb) {
   const e = pb.eliminator, el = document.getElementById("mh-elim");
   if (!e) return;
+  if (e.champion) {
+    el.innerHTML = `
+      <div class="mh-kicker" style="color:#ea580c">Eliminator · Final</div>
+      <h3>🏆 ${esc(e.champion.player)} wins it</h3>
+      <p class="mh-dim" style="margin:6px 0 0">Last one standing out of ${e.total} entries${e.champion.prize ? ` · ${esc(e.champion.prize)}` : ""}.</p>
+      <a class="mh-more" href="/eliminator">Eliminator board →</a>`;
+    el.hidden = false;
+    return;
+  }
   el.innerHTML = `
     <div class="mh-kicker" style="color:#ea580c">Eliminator</div>
     <h3>${e.alive.length + e.notice.length} of ${e.total} still standing</h3>
