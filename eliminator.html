@@ -180,7 +180,8 @@
   if (elimPayouts && elimPayouts.winner) {
     const amount = formatUSD(elimPayouts.winner);
     if (champ) {
-      payoutNote.innerHTML = `🏆 <strong>Winner (${amount})</strong> — ${champ.player} is the last one standing!`;
+      payoutNote.innerHTML = `🏆 <strong>Winner (${amount})</strong> — ${champ.player} is the last one standing!` +
+        (champ.paid ? ` <span class="ec-paid-inline">✅ PAID</span> <span class="ec-paid-inline-note">${champ.paidNote}</span>` : "");
     } else if (board.length && alivePlayers.length === 0) {
       payoutNote.innerHTML = `🏆 <strong>Prize: ${amount}</strong> — split among whoever's left once someone's still alive when the others go out.`;
     } else {

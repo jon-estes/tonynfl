@@ -798,8 +798,10 @@ function getEliminatorChampion(board) {
     losses: champ.losses,
     entries: board.length,
     runnersUp,
-    picks: champ.detail.filter(d => d.team && d.team !== "MISS").map(d => d.team),
-    prize: prize ? formatUSD(prize) : null
+    picks: champ.detail.filter(d => d.team && d.team !== "MISS" && d.week <= lastOut).map(d => d.team),
+    prize: prize ? formatUSD(prize) : null,
+    paid: !!(POOL_CONFIG.payouts && POOL_CONFIG.payouts.eliminator && POOL_CONFIG.payouts.eliminator.paid),
+    paidNote: (POOL_CONFIG.payouts && POOL_CONFIG.payouts.eliminator && POOL_CONFIG.payouts.eliminator.paidNote) || "Paid"
   };
 }
 
@@ -822,6 +824,7 @@ function renderEliminatorChampionBanner(champ, opts) {
       <p class="ec-line">Out of ${champ.entries} entries, ${esc(champ.player)} is the only one left. ${ru}
         ${champ.losses === 1 ? `Made it through all ${champ.clinchedWeek} weeks with just one loss.` : `Made it through all ${champ.clinchedWeek} weeks without a single loss.`}</p>
       ${champ.prize ? `<div class="ec-prize">💰 ${esc(champ.prize)} 💰</div>` : ""}
+      ${champ.paid ? `<div class="ec-paid"><span class="ec-paid-stamp">✅ PAID</span><span class="ec-paid-note">${esc(champ.paidNote)}</span></div>` : ""}
       ${logos ? `<div class="ec-picks-label">The winning path</div><div class="ec-picks">${logos}</div>` : ""}
       <div class="ec-actions">
         <button type="button" class="ec-btn" id="ec-again">🎉 More confetti</button>
@@ -869,6 +872,15 @@ function launchConfetti(durationMs) {
     if (t - start < durationMs + 2500) requestAnimationFrame(frame);
     else { removeEventListener("resize", size); canvas.remove(); }
   })(start);
+}
+
+/* Home page shows the champion only through payouts.eliminator.homeBannerUntil
+   (a YYYY-MM-DD date, Pacific). No date set = keep showing it. */
+function eliminatorChampionOnHome() {
+  const until = POOL_CONFIG.payouts && POOL_CONFIG.payouts.eliminator && POOL_CONFIG.payouts.eliminator.homeBannerUntil;
+  if (!until) return true;
+  const [y, m, d] = until.split("-").map(Number);
+  return new Date() < pacificDateTime(y, m - 1, d + 1, 0, 0);
 }
 
 /* Drop the banner into `mount`, fire confetti, and wire the button. */

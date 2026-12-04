@@ -105,7 +105,9 @@ const POOL_CONFIG = {
      math itself. */
   payouts: {
     pickem: { total: 1425, first: 750, second: 400, third: 200, highWeek: 75 },
-    eliminator: { winner: 460 }
+    // paid: shows "PAID" on /eliminator. homeBannerUntil: last day (Pacific)
+    // the champion trophy shows on the home page; it hides itself after that.
+    eliminator: { winner: 460, paid: true, paidNote: "Paid Dec 3, 2026", homeBannerUntil: "2026-12-10" }
   }
 };
 

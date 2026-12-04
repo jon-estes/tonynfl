@@ -309,7 +309,7 @@ const esc = (s) => String(s == null ? "" : s)
 
   const state = await loadPoolData();
   const pb = buildPressBox(state);
-  if (pb.eliminator && pb.eliminator.champion) {
+  if (pb.eliminator && pb.eliminator.champion && eliminatorChampionOnHome()) {
     showEliminatorChampion(document.getElementById("ec-mount"), pb.eliminator.champion, { link: "/eliminator" });
   }
   renderTicker(pb);
@@ -328,7 +328,7 @@ function renderTicker(pb) {
     getWeekLockOverride(pb.openWeek.week)
       ? `⚠️ EARLY DEADLINE: Week ${pb.openWeek.week} picks lock ${formatDeadline(pb.openWeek.deadline)}, not Thursday`
       : `⏰ Week ${pb.openWeek.week} picks lock ${formatDeadline(pb.openWeek.deadline)}`);
-  if (pb.eliminator && pb.eliminator.champion) {
+  if (pb.eliminator && pb.eliminator.champion && eliminatorChampionOnHome()) {
     const c = pb.eliminator.champion.player;
     items.splice(items.indexOf(`🏆 ${c} wins Eliminator!`), 1);
     items.unshift(`🏆 ${c} WINS ELIMINATOR! Last one standing`);
@@ -416,8 +416,8 @@ function renderElim(pb) {
   if (e.champion) {
     el.innerHTML = `
       <div class="mh-kicker" style="color:#ea580c">Eliminator · Final</div>
-      <h3>🏆 ${esc(e.champion.player)} wins it</h3>
-      <p class="mh-dim" style="margin:6px 0 0">Last one standing out of ${e.total} entries${e.champion.prize ? ` · ${esc(e.champion.prize)}` : ""}.</p>
+      <h3>${eliminatorChampionOnHome() ? "🏆 " : ""}${esc(e.champion.player)} wins it</h3>
+      <p class="mh-dim" style="margin:6px 0 0">Last one standing out of ${e.total} entries${e.champion.prize ? ` · ${esc(e.champion.prize)}` : ""}${e.champion.paid ? " · ✅ paid" : ""}.</p>
       <a class="mh-more" href="/eliminator">Eliminator board →</a>`;
     el.hidden = false;
     return;

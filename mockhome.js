@@ -371,7 +371,7 @@ function buildEliminatorPress(schedule, picks, week, seed, add) {
   const standing = alive.concat(notice);
   const champ = getEliminatorChampion(board);
   if (champ) {
-    add({
+    if (eliminatorChampionOnHome()) add({
       icon: "🏆", tag: "Eliminator Champion", title: `${champ.player} wins Eliminator!`,
       line: `Last one standing out of ${champ.entries} entries. ${champ.runnersUp.length ? pbJoin(champ.runnersUp) + " went down in Week " + champ.clinchedWeek + ". " : ""}${champ.prize ? "That's " + champ.prize + ". Drinks are on " + champ.player + "." : ""}`,
       weight: 200

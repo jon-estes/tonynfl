@@ -3374,3 +3374,10 @@ table.hist-champs-table {
 .ec-btn-ghost:hover { background: rgba(255,255,255,.1); }
 .el-champ-chip { border-color: #f3c64a !important; box-shadow: 0 0 0 2px rgba(243,198,74,.5), 0 8px 24px rgba(243,198,74,.25); }
 @media (prefers-reduced-motion: reduce) { .ec-rays, .ec-trophy { animation: none; } }
+
+.ec-paid { margin-top: 12px; display: flex; justify-content: center; align-items: center; gap: 10px; flex-wrap: wrap; }
+.ec-paid-stamp { font-family: Oswald, system-ui, sans-serif; font-weight: 700; font-size: 20px; letter-spacing: .12em;
+  color: #16a34a; background: rgba(255,255,255,.92); border: 3px solid #16a34a; border-radius: 8px; padding: 2px 14px; transform: rotate(-4deg); }
+.ec-paid-note { color: #e9dcc0; font-size: 14px; }
+.ec-paid-inline { display: inline-block; margin-left: 6px; font-weight: 800; color: #fff; background: #16a34a; border-radius: 6px; padding: 1px 8px; font-size: .9em; }
+.ec-paid-inline-note { opacity: .8; font-size: .9em; }
